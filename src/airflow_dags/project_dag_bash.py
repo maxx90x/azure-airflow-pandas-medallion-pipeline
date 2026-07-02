@@ -40,7 +40,7 @@ with DAG(
     dag_id="mini_etl_project_dag",
     default_args=default_args,
     description="Orchestrate ETL pipeline (bronze -> silver -> gold)",
-    schedule="55 12 * * *", # Airflow 3.x uses 'schedule' instead of 'schedule_interval'
+    schedule="0 2 * * *", # Airflow 3.x uses 'schedule' instead of 'schedule_interval'
     # start_date=pendulum.datetime(2026, 1, 1, tz="UTC"), # Airflow 3.x modern timezone-aware start date
     start_date=pendulum.datetime(2026, 1, 1, tz="Europe/Berlin"),
     catchup=False,
