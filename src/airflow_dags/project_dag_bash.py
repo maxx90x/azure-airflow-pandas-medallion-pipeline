@@ -15,9 +15,9 @@ Notes for deployment:
 - The DAG runs the Python scripts using the virtual environment's python.
 """
 
-# Standardpfad an dein WSL-Verzeichnis angepasst
+# Path to your local WSL project directory
 PROJECT_ROOT = Variable.get("project_root", default_var="/home/dennis/MINI_ETL_PROJECT")
-# Nutzt direkt das Python aus deiner .venv, damit alle installierten Pakete gefunden werden
+# Use Python directly from your .venv to ensure all installed packages are found
 PYTHON_CMD = Variable.get("python_cmd", default_var="./.venv/bin/python")
 
 default_args = {
@@ -30,10 +30,14 @@ with DAG(
     dag_id='project_dag',
     default_args=default_args,
     description='Orchestrate ETL pipeline (bronze -> silver -> gold)',
-    schedule='@daily', # 'schedule_interval' ist in Airflow 3.x durch 'schedule' ersetzt worden
-    start_date=pendulum.datetime(2026, 1, 1, tz="UTC"), # days_ago(1) durch stabiles Pendulum-Datum ersetzt
+    schedule='@daily', # Airflow 3.x uses 'schedule' instead of 'schedule_interval'
+    start_date=pendulum.datetime(2026, 1, 1, tz="UTC"), # Airflow 3.x modern timezone-aware start date
     catchup=False,
 ) as dag:
+
+    # =========================================================================
+    # TASK DEFINITIONS
+    # =========================================================================
 
     # Bronze ingestion: these can run in parallel
     with TaskGroup('bronze_ingest', tooltip='Ingest bronze layer files') as bronze_ingest:
@@ -103,27 +107,26 @@ with DAG(
         trigger_rule='none_failed_min_one_success',
     )
 
-    # Define dependencies between groups and tasks
-    # Bronze must finish before silver prep starts
+    # =========================================================================
+    # DEPENDENCIES (Airflow 3.x compatible)
+    # =========================================================================
+    
+    # 1. Entire Bronze group must finish before Silver prep starts
     bronze_ingest >> silver_prep
 
-    # Within silver_prep, set sensible ordering:
+    # 2. Within silver_prep: clean -> join
     clean_airport_locations >> join_top250_locations
-    ingest_top250_airports = bronze_ingest.get_task('ingest_top250_airports')
     ingest_top250_airports >> join_top250_locations
-
-    # Weather ingestion depends on joined locations
-    join_top250_locations >> clean_weather_data
-
-    # Flight cleaning depends on flights ingestion
-    ingest_airport_flights = bronze_ingest.get_task('ingest_airport_flights')
     ingest_airport_flights >> clean_airport_flights
 
-    # Validation joins needs cleaned flights and cleaned weather
+    # 3. Weather data cleaning starts after the location join
+    join_top250_locations >> clean_weather_data
+
+    # 4. Validation requires cleaned flights and cleaned weather data
     [clean_airport_flights, clean_weather_data] >> validation_joins >> validate_silver
 
-    # Gold creation/load after validations
+    # 5. Gold layer is built after successful validations
     validate_silver >> create_gold_tables >> load_gold_tables
 
-    # Optionally handle review rows after validation
+    # 6. Optional review task execution after validation
     validate_silver >> handle_review_rows
