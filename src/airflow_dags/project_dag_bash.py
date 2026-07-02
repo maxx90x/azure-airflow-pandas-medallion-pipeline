@@ -5,6 +5,16 @@ from airflow.models import Variable
 import pendulum
 import datetime
 
+
+# These files Need to exists before starting airflow
+
+# bronze folder:
+# - top_250_airports_europe_2025.csv
+
+# silver folder:
+# - stg_weather_daily.csv
+
+
 """
 Airflow DAG to orchestrate the mini ETL pipeline.
 
