@@ -11,14 +11,14 @@ Airflow DAG to orchestrate the mini ETL pipeline.
 Notes for deployment:
 - Set an Airflow Variable named `project_root` to the absolute path
   of the project on the Airflow worker (e.g. `/opt/mini_etl_project`).
-  If not set, the DAG defaults to `/home/dennis/MINI_ETL_PROJECT`.
+  If not set, the DAG defaults to ~/mini_etl_project.
 - The DAG runs the Python scripts using the virtual environment's python.
 """
 
 # Path to your local WSL project directory
-PROJECT_ROOT = Variable.get("project_root", default_var="/home/dennis/MINI_ETL_PROJECT")
+PROJECT_ROOT = Variable.get("project_root", default_var="~/mini_etl_project")
 # Use Python directly from your .venv to ensure all installed packages are found
-PYTHON_CMD = Variable.get("python_cmd", default_var="./.venv/bin/python")
+PYTHON_CMD = Variable.get("python_cmd", default_var="./.venv/bin/python3")
 
 default_args = {
     'owner': 'airflow',
