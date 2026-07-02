@@ -121,7 +121,7 @@ After running the pipeline, check:
 Get-Content data\silver\metric_summary.csv
 ```
 
-Expected current validation summary:
+Last observed validation summary (7/2/2026):
 
 | Metric | Current Value |
 |---|---:|
@@ -134,5 +134,3 @@ Expected current validation summary:
 - Run commands from the project root.
 - Weather extraction can take time because `ingest_weather_data.py` calls the Open-Meteo archive API in batches.
 - Gold scripts require a working SQL Server connection through environment variables.
-- Layer documentation is in `documentation/bronze_layer_documentation.md` and `documentation/silver_layer_documentation.md`.
-- Column-level details are in `documentation/data_dictionary.md`.

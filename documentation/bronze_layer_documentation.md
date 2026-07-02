@@ -16,6 +16,8 @@ Bronze data is used for traceability and reprocessing. Cleaning, standardization
 | Top 250 European airport list | Selected airport list used as the project airport scope | Local source file `data/source/top_250_airports_europe_2025.csv` | Build `airport_top250_locations_raw.csv` |
 | Top 250 airport list enriched with coordinates | Top 250 list joined with airport coordinates | `airport_top250_locations_raw.csv` and `stg_airport_geography.csv` | Fetch weather data in Silver |
 
+Exact source URLs and source file paths are documented centrally in `documentation/data_dictionary.md` under "Source Systems".
+
 ## 3. Bronze Output Files
 
 | File | Purpose |

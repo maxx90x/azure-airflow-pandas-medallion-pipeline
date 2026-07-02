@@ -5,7 +5,17 @@ Project: Medallion Architecture - European Airport Traffic and Weather Analytics
 
 This document describes the main datasets used in the Bronze, Silver, and Gold layers. It is intended to hold column-level information so the layer documentation can stay focused on pipeline flow, scripts, validation, and handoff.
 
-## 2. Dataset Inventory
+## 2. Source Systems
+
+| Source | Used For | URL or Path |
+|---|---|---|
+| EuroControl / ANS Performance | Yearly airport flight and pre-departure delay CSV files | `https://www.eurocontrol.int/performance/data/download/csv/all_pre_departure_delays_{year}.csv` |
+| OpenFlights | Raw airport reference and location data | `https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat` |
+| ANS Performance traffic page | Source context for the Top 250 airport scope file | `https://ansperformance.eu/traffic/` |
+| Local project source file | Top 250 European airport scope list | `data/source/top_250_airports_europe_2025.csv` |
+| Open-Meteo Archive API | Daily historical weather observations | `https://archive-api.open-meteo.com/v1/archive` |
+
+## 3. Dataset Inventory
 
 | Layer | Dataset/File | Rows | Purpose |
 |---|---|---:|---|
@@ -31,9 +41,9 @@ This document describes the main datasets used in the Bronze, Silver, and Gold l
 | Gold | `gold.fact_flights` | Built from `valid_rows` | Flight and weather fact table |
 
 
-## 3. Bronze Data Dictionary
+## 4. Bronze Data Dictionary
 
-### 3.1 Airport Flight Files
+### 4.1 Airport Flight Files
 
 Applies to `airport_flights_2021.csv` through `airport_flights_2025.csv`.
 
@@ -55,7 +65,7 @@ Applies to `airport_flights_2021.csv` through `airport_flights_2025.csv`.
 
 Profiling note: `FLT_DEP_IFR_2` and `DLY_ALL_PRE_2` have many missing values in every yearly file. This is expected source completeness behavior and is handled during Silver validation.
 
-### 3.2 Airport Locations Raw
+### 4.2 Airport Locations Raw
 
 Applies to `data/bronze/airport_locations_raw.csv`.
 
@@ -78,7 +88,7 @@ Applies to `data/bronze/airport_locations_raw.csv`.
 | `load_timestamp` | string/timestamp | Ingestion timestamp | Technical metadata |
 | `source` | string | Source URL | Technical metadata |
 
-### 3.3 Top 250 Airport Files
+### 4.3 Top 250 Airport Files
 
 Applies to `airport_top250_locations_raw.csv` and `airport_top250_locations_joined.csv`.
 
@@ -93,9 +103,9 @@ Applies to `airport_top250_locations_raw.csv` and `airport_top250_locations_join
 | `Latitude` | float | Airport latitude | Present in joined file only |
 | `Longitude` | float | Airport longitude | Present in joined file only |
 
-## 4. Silver Data Dictionary
+## 5. Silver Data Dictionary
 
-### 4.1 Staged Airport Flights
+### 5.1 Staged Airport Flights
 
 Applies to `data/silver/stg_airport_flights.parquet`.
 
@@ -115,7 +125,7 @@ Applies to `data/silver/stg_airport_flights.parquet`.
 | `source_system` | string | EuroControl source URL/system | Metadata from Bronze |
 | `run_id` | string | Ingestion run identifier | Metadata from Bronze |
 
-### 4.2 Staged Airport Geography
+### 5.2 Staged Airport Geography
 
 Applies to `data/silver/stg_airport_geography.csv`.
 
@@ -136,7 +146,7 @@ Applies to `data/silver/stg_airport_geography.csv`.
 | `load_timestamp_clean` | timestamp | Cleaned ingestion timestamp | Metadata |
 | `source` | string | Source URL | Metadata |
 
-### 4.3 Weather Daily Staging
+### 5.3 Weather Daily Staging
 
 Applies to `data/silver/stg_weather_daily.csv` and `data/silver/stg_weather_daily_clean.parquet`.
 
@@ -156,7 +166,7 @@ Applies to `data/silver/stg_weather_daily.csv` and `data/silver/stg_weather_dail
 | `run_id` | string | Weather ingestion run identifier | Metadata |
 | `date` | date | Weather observation date | Present in cleaned parquet output |
 
-### 4.4 Joined Silver Validation Dataset
+### 5.4 Joined Silver Validation Dataset
 
 Applies to `silver_tables_joined.parquet`, `valid_rows.csv`, and `review_rows.csv`.
 
@@ -188,7 +198,7 @@ Profiling notes:
 - The validation script counted 0 duplicate `date + icao` combinations.
 - Most review rows are caused by missing `departures_data_submitted` and `delay_minutes`.
 
-### 4.5 Silver Validation Summary Files
+### 5.5 Silver Validation Summary Files
 
 | Dataset | Column | Type | Description |
 |---|---|---|---|
@@ -197,9 +207,9 @@ Profiling notes:
 | `review_summary.csv` | `review_reason` | string | Grouped validation failure reason |
 | `review_summary.csv` | `count` | integer | Number of rows with that reason |
 
-## 5. Gold Data Dictionary
+## 6. Gold Data Dictionary
 
-### 5.1 `gold.dim_date`
+### 6.1 `gold.dim_date`
 
 | Column | Type | Description |
 |---|---|---|
@@ -218,7 +228,7 @@ Profiling notes:
 | `is_weekend` | boolean | Weekend flag |
 | `season` | string | Season derived from month |
 
-### 5.2 `gold.dim_airport`
+### 6.2 `gold.dim_airport`
 
 | Column | Type | Description |
 |---|---|---|
@@ -231,7 +241,7 @@ Profiling notes:
 | `latitude` | float | Airport latitude |
 | `longitude` | float | Airport longitude |
 
-### 5.3 `gold.fact_flights`
+### 6.3 `gold.fact_flights`
 
 | Column | Type | Description |
 |---|---|---|
@@ -244,7 +254,7 @@ Profiling notes:
 | `precipitation_sum` | float | Daily precipitation total |
 | `wind_speed_10m_max` | float | Daily maximum 10m wind speed |
 
-## 6. Data Quality Notes
+## 7. Data Quality Notes
 
 - Rows with failed Silver validation are preserved in `review_rows.csv` rather than being deleted.
 - Gold tables are loaded only from `valid_rows.csv`.
