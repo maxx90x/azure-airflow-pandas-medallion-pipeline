@@ -85,6 +85,12 @@ with DAG(
         #     bash_command=f'cd {PROJECT_ROOT} && {PYTHON_CMD} src/python/ingest_weather_data.py',
         # )
 
+        # just a dummy for ingest_weather for the live demo
+        ingest_weather_data = BashOperator(
+            task_id='ingest_weather_data',
+            bash_command='echo ingested',
+        )
+
         clean_weather_data = BashOperator(
             task_id='clean_weather_data',
             bash_command=f'cd {PROJECT_ROOT} && {PYTHON_CMD} src/python/clean_weather_data.py',
@@ -139,8 +145,9 @@ with DAG(
     # 3. Weather data cleaning starts after the location join
     # takes one hour so we wont to ingest weather data
 
-    # join_top250_locations >> ingest_weather_data >> clean_weather_data
-    join_top250_locations >> clean_weather_data
+    # ingest weather dummy for the live demo
+    join_top250_locations >> ingest_weather_data >> clean_weather_data
+    # join_top250_locations >> clean_weather_data
 
     # 4. Validation requires cleaned flights and cleaned weather data
     [clean_airport_flights, clean_weather_data] >> validation_joins >> validate_silver
