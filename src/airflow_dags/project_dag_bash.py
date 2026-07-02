@@ -8,7 +8,7 @@ import datetime
 
 # These files Need to exists before starting airflow
 
-# bronze folder:
+# source folder:
 # - top_250_airports_europe_2025.csv
 
 # silver folder:
@@ -37,11 +37,12 @@ default_args = {
 }
 
 with DAG(
-    dag_id='project_dag',
+    dag_id="mini_etl_project_dag",
     default_args=default_args,
-    description='Orchestrate ETL pipeline (bronze -> silver -> gold)',
-    schedule='@daily', # Airflow 3.x uses 'schedule' instead of 'schedule_interval'
-    start_date=pendulum.datetime(2026, 1, 1, tz="UTC"), # Airflow 3.x modern timezone-aware start date
+    description="Orchestrate ETL pipeline (bronze -> silver -> gold)",
+    schedule="53 12 * * *", # Airflow 3.x uses 'schedule' instead of 'schedule_interval'
+    # start_date=pendulum.datetime(2026, 1, 1, tz="UTC"), # Airflow 3.x modern timezone-aware start date
+    start_date=pendulum.datetime(2026, 1, 1, tz="Europe/Berlin"),
     catchup=False,
 ) as dag:
 
@@ -77,6 +78,12 @@ with DAG(
             task_id='join_top250_locations',
             bash_command=f'cd {PROJECT_ROOT} && {PYTHON_CMD} src/python/join_top250_locations.py',
         )
+
+        # # takes one hour to complete so we wont use it for demonstration
+        # ingest_weather_data = BashOperator(
+        #     task_id='ingest_weather_data',
+        #     bash_command=f'cd {PROJECT_ROOT} && {PYTHON_CMD} src/python/ingest_weather_data.py',
+        # )
 
         clean_weather_data = BashOperator(
             task_id='clean_weather_data',
@@ -130,6 +137,9 @@ with DAG(
     ingest_airport_flights >> clean_airport_flights
 
     # 3. Weather data cleaning starts after the location join
+    # takes one hour so we wont to ingest weather data
+
+    # join_top250_locations >> ingest_weather_data >> clean_weather_data
     join_top250_locations >> clean_weather_data
 
     # 4. Validation requires cleaned flights and cleaned weather data
