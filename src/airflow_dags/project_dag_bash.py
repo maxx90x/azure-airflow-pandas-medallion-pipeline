@@ -1,8 +1,8 @@
 from airflow import DAG
-from airflow.utils.dates import days_ago
 from airflow.operators.bash import BashOperator
 from airflow.utils.task_group import TaskGroup
 from airflow.models import Variable
+import pendulum
 import datetime
 
 """
@@ -11,12 +11,14 @@ Airflow DAG to orchestrate the mini ETL pipeline.
 Notes for deployment:
 - Set an Airflow Variable named `project_root` to the absolute path
   of the project on the Airflow worker (e.g. `/opt/mini_etl_project`).
-  If not set, the DAG defaults to `/opt/mini_etl_project`.
-- The DAG runs the Python scripts under `src/python/` using `python3`.
+  If not set, the DAG defaults to `/home/dennis/MINI_ETL_PROJECT`.
+- The DAG runs the Python scripts using the virtual environment's python.
 """
 
-PROJECT_ROOT = Variable.get("project_root", default_var="/opt/mini_etl_project")
-PYTHON_CMD = Variable.get("python_cmd", default_var="python3")
+# Standardpfad an dein WSL-Verzeichnis angepasst
+PROJECT_ROOT = Variable.get("project_root", default_var="/home/dennis/MINI_ETL_PROJECT")
+# Nutzt direkt das Python aus deiner .venv, damit alle installierten Pakete gefunden werden
+PYTHON_CMD = Variable.get("python_cmd", default_var="./.venv/bin/python")
 
 default_args = {
     'owner': 'airflow',
@@ -28,8 +30,8 @@ with DAG(
     dag_id='project_dag',
     default_args=default_args,
     description='Orchestrate ETL pipeline (bronze -> silver -> gold)',
-    schedule_interval='@daily',
-    start_date=days_ago(1),
+    schedule='@daily', # 'schedule_interval' ist in Airflow 3.x durch 'schedule' ersetzt worden
+    start_date=pendulum.datetime(2026, 1, 1, tz="UTC"), # days_ago(1) durch stabiles Pendulum-Datum ersetzt
     catchup=False,
 ) as dag:
 
@@ -61,12 +63,6 @@ with DAG(
             task_id='join_top250_locations',
             bash_command=f'cd {PROJECT_ROOT} && {PYTHON_CMD} src/python/join_top250_locations.py',
         )
-
-        # the ingestions takes one hour to complete so we will use the finished csv instead
-        # ingest_weather_data = BashOperator(
-        #     task_id='ingest_weather_data',
-        #     bash_command=f'cd {PROJECT_ROOT} && {PYTHON_CMD} src/python/ingest_weather_data.py',
-        # )
 
         clean_weather_data = BashOperator(
             task_id='clean_weather_data',
@@ -112,15 +108,11 @@ with DAG(
     bronze_ingest >> silver_prep
 
     # Within silver_prep, set sensible ordering:
-    # - `join_top250_locations` requires `clean_airport_locations` and `ingest_top250_airports` (from bronze)
     clean_airport_locations >> join_top250_locations
     ingest_top250_airports = bronze_ingest.get_task('ingest_top250_airports')
     ingest_top250_airports >> join_top250_locations
 
     # Weather ingestion depends on joined locations
-
-    ### ingest_weather_data takes 1 h so we will directly use the csv
-    # join_top250_locations >> ingest_weather_data >> clean_weather_data
     join_top250_locations >> clean_weather_data
 
     # Flight cleaning depends on flights ingestion
